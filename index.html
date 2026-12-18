@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Salle de sport — Laravel expliqué tout simplement</title>
+<style>
+/* ============ 1. BASE ============ */
+:root{
+  --bg:#f7f4ee;
+  --paper:#fffdf8;
+  --ink:#17222b;
+  --muted:#5c6b73;
+  --teal:#155e63;
+  --teal-2:#1f7a7a;
+  --soft:#e2efee;
+  --coral:#d9603b;
+  --coral-soft:#fbe8df;
+  --gold:#c08a2e;
+  --gold-soft:#f8eed8;
+  --line:#e5ddcf;
+  --code-bg:#0e2224;
+  --code-ink:#d9ecec;
+  --shadow:0 18px 40px -24px rgba(20,60,60,.45);
+  --radius:18px;
+}
+[data-theme="dark"]{
+  --bg:#0c1416;
+  --paper:#111d20;
+  --ink:#e8f1f1;
+  --muted:#9db0b3;
+  --teal:#6cc9c1;
+  --teal-2:#4fb3ad;
+  --soft:#16282a;
+  --coral:#f08a63;
+  --coral-soft:#2b1d18;
+  --gold:#e5b25e;
+  --gold-soft:#2a2317;
+  --line:#243538;
+  --code-bg:#071213;
+  --code-ink:#d5e8e8;
+  --shadow:0 18px 40px -24px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.015em;line-height:1.12}
+h2{font-size:clamp(1.8rem,3.6vw,2.8rem);margin-bottom:.35em}
+h3{font-size:1.22rem;margin:1.3em 0 .45em}
+p{margin-bottom:1em}
+a{color:var(--teal-2)}
+strong{font-weight:650}
+small{font-size:.86rem;color:var(--muted)}
+code,kbd{font-family:"Cascadia Code","Consolas",ui-monospace,monospace;font-size:.9em}
+:not(pre)>code{background:var(--soft);color:var(--teal);padding:.12em .42em;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+
+/* ============ 2. BARRE ============ */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--teal-2),var(--coral));z-index:100;transition:width .1s linear}
+.topbar{position:sticky;top:0;z-index:90;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.93rem;white-space:nowrap}
+.brand .dot{width:20px;height:20px;border-radius:7px;background:linear-gradient(135deg,var(--teal-2),var(--coral));display:inline-block;flex:0 0 auto}
+.nav{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.nav a{font-size:.78rem;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:99px;white-space:nowrap;transition:.2s}
+.nav a:hover{background:var(--soft);color:var(--ink)}
+.nav a.active{background:var(--teal);color:#fff}
+[data-theme="dark"] .nav a.active{color:#0c1416}
+.icon-btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);width:36px;height:36px;border-radius:11px;cursor:pointer;font-size:17px;display:grid;place-items:center;transition:.2s;flex:0 0 auto}
+.icon-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+
+/* ============ 3. MISE EN PAGE ============ */
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+section.band{padding:clamp(54px,7vw,88px) 0;position:relative}
+section.band + section.band{border-top:1px solid var(--line)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-2);margin-bottom:14px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--teal-2);display:inline-block}
+.lead{font-size:clamp(1rem,1.5vw,1.16rem);color:var(--muted);max-width:72ch}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+
+/* ============ 4. HERO ============ */
+.hero{
+  min-height:calc(100vh - 58px);display:flex;align-items:center;position:relative;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 88% -8%,color-mix(in srgb,var(--soft) 80%,transparent),transparent 65%),
+    radial-gradient(760px 500px at -10% 110%,color-mix(in srgb,var(--coral) 16%,transparent),transparent 62%),
+    var(--bg);
+}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--teal) 14%,transparent) 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(to bottom,transparent,#000 40%,transparent);opacity:.5}
+.hero .wrap{position:relative;z-index:2;padding-top:56px;padding-bottom:56px}
+.hero h1{font-size:clamp(2.3rem,5.4vw,4.3rem);margin:.12em 0 .25em;max-width:17em}
+.hero h1 em{font-style:normal;color:var(--teal-2)}
+.hero .sub{font-size:clamp(1rem,1.6vw,1.24rem);color:var(--muted);max-width:60ch}
+.pillrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.pill{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 13px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.pill b{color:var(--ink)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:9px;text-decoration:none;cursor:pointer;padding:13px 22px;border-radius:13px;font-weight:700;font-size:.92rem;border:1px solid transparent;transition:.2s}
+.btn-primary{background:var(--teal);color:#fff;box-shadow:var(--shadow)}
+[data-theme="dark"] .btn-primary{color:#0c1416}
+.btn-primary:hover{transform:translateY(-2px)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{background:var(--paper)}
+.hero-meta{position:absolute;right:24px;bottom:20px;font-size:.72rem;color:var(--muted);text-align:right;z-index:2}
+
+/* ============ 5. CARTES ============ */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.card h3{margin-top:0}
+.card .tag{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--teal-2);margin-bottom:8px}
+.card p:last-child{margin-bottom:0}
+.hover-lift{transition:transform .25s,box-shadow .25s}
+.hover-lift:hover{transform:translateY(-4px);box-shadow:0 28px 50px -28px rgba(20,60,60,.5)}
+
+/* ============ 6. SCHÉMA ============ */
+.schema{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:30px 0 10px}
+.dbtable{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.dbhead{padding:12px 18px;font-family:Georgia,serif;font-size:1.1rem;font-weight:700;color:#fff;background:var(--teal)}
+[data-theme="dark"] .dbhead{color:#0c1416}
+.dbtable ul{list-style:none;padding:8px 0}
+.dbtable li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:7px 18px;font-family:"Cascadia Code",Consolas,monospace;font-size:.84rem;border-bottom:1px dashed var(--line)}
+.dbtable li:last-child{border-bottom:0}
+.dbtable li small{font-family:"Segoe UI",sans-serif;font-size:.68rem;color:var(--muted);text-align:right}
+.dbtable li.pk{color:var(--teal-2);font-weight:700}
+.dbtable li.fk{color:var(--coral);font-weight:700}
+.rel{display:flex;align-items:center;gap:6px;padding:0 4px}
+.rel .line{width:clamp(40px,8vw,90px);height:2px;background:linear-gradient(90deg,var(--teal-2),var(--coral));position:relative}
+.rel .line::before,.rel .line::after{content:"";position:absolute;top:-4px;width:2px;height:10px}
+.rel .line::before{left:0;background:var(--teal-2)}
+.rel .line::after{right:0;background:var(--coral)}
+.rel b{font-family:Georgia,serif;font-size:1.05rem}
+.rel .one{color:var(--teal-2)}
+.rel .many{color:var(--coral)}
+@media(max-width:720px){
+  .schema{grid-template-columns:1fr;gap:6px}
+  .rel{flex-direction:column;padding:4px 0}
+  .rel .line{width:2px;height:34px;background:linear-gradient(180deg,var(--teal-2),var(--coral))}
+  .rel .line::before,.rel .line::after{display:none}
+}
+
+/* ============ 7. CODE ============ */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0 0}
+.tab{border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:9px 15px;border-radius:11px 11px 0 0;border-bottom:0;font-family:"Cascadia Code",Consolas,monospace;font-size:.78rem;cursor:pointer;transition:.15s}
+.tab:hover{color:var(--ink)}
+.tab.active{background:var(--code-bg);color:#d9ecec;border-color:var(--code-bg)}
+.pane{display:none}
+.pane.on{display:block}
+.codewrap{border-radius:0 var(--radius) var(--radius) var(--radius);overflow:hidden;background:var(--code-bg);border:1px solid #1d3a3c}
+.codehead{display:flex;align-items:center;gap:8px;padding:9px 15px;background:#0a1a1b;border-bottom:1px solid #1d3a3c}
+.codehead i{width:10px;height:10px;border-radius:50%;background:#2f5a5c;display:inline-block}
+.codehead i:nth-child(1){background:#b3564a}
+.codehead i:nth-child(2){background:#c9a13a}
+.codehead i:nth-child(3){background:#4f9e7b}
+.codehead span{margin-left:8px;font-family:Consolas,monospace;font-size:.72rem;color:#7fa8aa}
+pre{overflow:auto;padding:18px 20px;font-size:.82rem;line-height:1.62;color:var(--code-ink);tab-size:4}
+pre .c{color:#6f9a9c;font-style:italic}
+pre .k{color:#f0b25e}
+pre .s{color:#a8d8b0}
+pre .v{color:#8fc9e8}
+pre .n{color:#e8b4a0}
+.plain{border-radius:var(--radius)}
+
+/* ============ 8. SIMULATEUR ============ */
+.sim{background:linear-gradient(140deg,var(--teal),#0d3b3d);color:#fff;border-radius:22px;padding:clamp(22px,4vw,36px);box-shadow:0 30px 60px -30px rgba(10,50,50,.7);position:relative;overflow:hidden}
+.sim::after{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(200,230,230,.22),transparent 68%);right:-90px;top:-90px}
+.sim h3{margin-top:0;color:#fff;font-size:1.4rem;position:relative;z-index:1}
+.sim p{color:rgba(255,255,255,.78);position:relative;z-index:1}
+.sim-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;position:relative;z-index:1;margin-top:18px}
+.sim-field{display:flex;flex-direction:column;gap:6px}
+.sim-field label{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+.sim input{padding:11px 14px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:.95rem;min-width:150px;outline:none}
+.sim input:focus{border-color:#c8e6e0;box-shadow:0 0 0 3px rgba(200,230,224,.2)}
+.sim-out{margin-top:20px;display:flex;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+.sim-out div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:13px;padding:12px 18px;min-width:140px}
+.sim-out span{display:block;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.62);font-weight:800;margin-bottom:3px}
+.sim-out b{font-size:1.4rem;font-family:Georgia,serif}
+.sim-out .badge{display:inline-block;font-size:.78rem;font-family:"Segoe UI",sans-serif;font-weight:700;padding:4px 10px;border-radius:99px}
+.badge.ok{background:#bfe8c9;color:#124d2c}
+.badge.warn{background:#f7d9b8;color:#6b3a08}
+
+/* ============ 9. TABLEAUX ============ */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:.9rem}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800;background:var(--soft)}
+tbody tr:hover{background:color-mix(in srgb,var(--soft) 55%,transparent)}
+td code,th code{white-space:normal;overflow-wrap:anywhere}
+tr.hl td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+
+/* ============ 10. TIMELINE ============ */
+.steps{position:relative;margin-top:30px}
+.steps::before{content:"";position:absolute;left:19px;top:10px;bottom:10px;width:2px;background:linear-gradient(var(--teal-2),var(--coral))}
+.step{position:relative;padding-left:60px;margin-bottom:24px}
+.step .num{position:absolute;left:0;top:-2px;width:40px;height:40px;border-radius:50%;background:var(--paper);border:2px solid var(--teal-2);color:var(--teal);display:grid;place-items:center;font-weight:800;font-size:.95rem}
+.step h4{font-size:1.02rem;margin-bottom:3px;font-weight:700}
+.step p{color:var(--muted);margin-bottom:0;font-size:.94rem}
+
+/* ============ 11. DIVERS ============ */
+.callout{border-left:4px solid var(--gold);background:var(--gold-soft);border-radius:0 13px 13px 0;padding:16px 20px;margin:22px 0}
+.callout.green{border-color:var(--teal-2);background:var(--soft)}
+.callout.coral{border-color:var(--coral);background:var(--coral-soft)}
+.callout p:last-child{margin:0}
+.callout b{color:var(--ink)}
+.callout ul{margin:.4em 0 0 1.1em}
+.callout li{margin-bottom:.3em}
+.dashmock{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin-top:24px}
+.dashmock .dhead{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.dashmock .dhead b{font-family:Georgia,serif;font-size:1.1rem}
+.dashmock .dhead small{margin-left:auto}
+.dashgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.dashgrid div{background:var(--soft);border-radius:12px;padding:14px 16px}
+.dashgrid span{display:block;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.dashgrid b{font-family:Georgia,serif;font-size:1.8rem;color:var(--teal)}
+.footer{padding:50px 0 70px;color:var(--muted);font-size:.86rem;text-align:center;border-top:1px solid var(--line)}
+.footer b{color:var(--ink)}
+
+/* ============ 12. Q&R ============ */
+.qa{background:var(--paper);border:1px solid var(--line);border-radius:13px;margin-bottom:9px;overflow:hidden;transition:border-color .2s}
+.qa[open]{border-color:var(--teal-2);box-shadow:var(--shadow)}
+.qa summary{display:flex;align-items:center;gap:13px;padding:14px 18px;cursor:pointer;list-style:none;font-weight:650;font-size:.95rem;line-height:1.4}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary .qnum{font-family:Consolas,monospace;font-size:.72rem;color:var(--teal-2);font-weight:700;min-width:26px;flex:0 0 auto}
+.qa summary .chev{margin-left:auto;color:var(--teal-2);font-size:1.2rem;transition:transform .2s;flex:0 0 auto}
+.qa[open] .chev{transform:rotate(45deg)}
+.qa .ans{padding:0 18px 18px 57px;color:var(--muted);font-size:.93rem}
+.qa .ans p:last-child{margin-bottom:0}
+
+/* ============ 13. QUIZ ============ */
+.quiz{display:grid;gap:16px;margin-top:26px}
+.qz{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.qz h4{font-size:1rem;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:11px 15px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--teal-2);background:var(--soft)}
+.opt.good{background:#1f6b4f;color:#fff;border-color:#1f6b4f}
+.opt.bad{background:#8f3428;color:#fff;border-color:#8f3428}
+.qz .fb{display:none;margin-top:11px;font-size:.87rem;color:var(--muted);border-left:3px solid var(--teal-2);padding-left:12px}
+.qz .fb.on{display:block}
+
+/* ============ 14. ANIMATION ============ */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+@media(max-width:1280px){
+  html{scroll-padding-top:116px}
+  .topbar-inner{flex-wrap:wrap;padding:9px 20px 8px}
+  .nav{order:3;flex-basis:100%;padding-top:2px}
+  .nav a{font-size:.75rem;padding:5px 9px}
+}
+@media(max-width:640px){
+  html{scroll-padding-top:96px}
+  body{font-size:16px}
+  .wrap{padding:0 17px}
+  .qa .ans{padding-left:18px}
+  .hero-meta{display:none}
+  .hero h1{font-size:2.1rem}
+  .nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nav::-webkit-scrollbar{display:none}
+}
+
+/* ============ 15. IMPRESSION ============ */
+@media print{
+  .topbar,.progress,.hero-cta,.tabs,.icon-btn,.sim{display:none!important}
+  body{background:#fff;color:#000;font-size:11pt}
+  section.band{padding:18px 0;page-break-after:always;border:0}
+  .card,.qa,.dbtable,.dashmock{border:1px solid #bbb;box-shadow:none;background:#fff}
+  .pane{display:block!important}
+  .hero{min-height:0;background:#fff}
+  .hero h1{font-size:30pt}
+  a{color:#000;text-decoration:none}
+  pre,.codewrap{background:#f4f4f4!important;color:#000!important;border:1px solid #ccc}
+  pre .c{color:#666}
+  pre .k,pre .s,pre .v,pre .n{color:#000}
+  .reveal{opacity:1!important;transform:none!important}
+  details>summary{list-style:none}
+}
+</style>
+</head>
+<body>
+<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
+
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="dot"></span> Salle de sport · Laravel</div>
+    <nav class="nav" id="nav">
+      <a href="#accueil">Accueil</a>
+      <a href="#besoin">Besoin</a>
+      <a href="#schema">Schéma</a>
+      <a href="#mots">Mots</a>
+      <a href="#migrations">Étape 1</a>
+      <a href="#modeles">Étape 2</a>
+      <a href="#validation">Étape 3</a>
+      <a href="#stats">Étape 4</a>
+      <a href="#dashboard">Étape 5</a>
+      <a href="#fiche">Fiche</a>
+    </nav>
+    <button class="icon-btn" id="themeBtn" title="Changer de thème" aria-label="Changer de thème">◐</button>
+    <button class="icon-btn" onclick="window.print()" title="Imprimer / PDF" aria-label="Imprimer">⎙</button>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="accueil">
+  <div class="wrap">
+    <div class="eyebrow">Laravel · Exercice salle de sport · Version ultra simple</div>
+    <h1>Comprends l'exercice<br><em>sans rien connaître à Laravel.</em></h1>
+    <p class="sub">Chaque mot est expliqué avec des mots de tous les jours. Un seul exemple concret : Ahmed s'inscrit à la salle de sport.</p>
+    <div class="pillrow">
+      <span class="pill"><b>2</b> tables</span>
+      <span class="pill"><b>1</b> lien</span>
+      <span class="pill"><b>3</b> calculs</span>
+      <span class="pill"><b>1</b> page</span>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#besoin">Commencer doucement</a>
+      <a class="btn btn-ghost" href="#fiche">Aller à la fiche à recopier</a>
+    </div>
+  </div>
+  <div class="hero-meta">Lien public · Imprimable en PDF (bouton ⎙)</div>
+</section>
+
+<!-- ================= BESOIN ================= -->
+<section class="band" id="besoin">
+  <div class="wrap">
+    <div class="eyebrow reveal">1 · Ce qu'on doit faire</div>
+    <h2 class="reveal">L'énoncé, en 3 idées simples</h2>
+    <p class="lead reveal">Oublie le code deux minutes. Imagine le patron de la salle qui t'explique son besoin.</p>
+
+    <div class="grid g3" style="margin-top:30px">
+      <article class="card hover-lift reveal">
+        <span class="tag">Idée 1</span>
+        <h3>Un client peut s'inscrire plusieurs fois</h3>
+        <p>Ahmed s'inscrit en janvier. Puis il revient en juin. Ce sont <strong>deux inscriptions différentes</strong>, pour la même personne.</p>
+      </article>
+      <article class="card hover-lift reveal">
+        <span class="tag">Idée 2</span>
+        <h3>On garde tout l'historique</h3>
+        <p>Chaque inscription est une <strong>nouvelle ligne</strong> dans le cahier. On n'efface jamais les anciennes.</p>
+      </article>
+      <article class="card hover-lift reveal">
+        <span class="tag">Idée 3</span>
+        <h3>La date s'écrit toute seule</h3>
+        <p>Le jour de l'inscription, l'ordinateur met <strong>la date du jour</strong>. Pas besoin de la taper à la main.</p>
+      </article>
+    </div>
+
+    <div class="callout green reveal">
+      <p><b>Les deux cahiers.</b> Imagine deux cahiers : le cahier <strong>CLIENTS</strong> (une fiche par personne : numéro, nom, âge, genre) et le cahier <strong>ADHÉSIONS</strong> (une fiche par inscription : date, taille, poids, IMC, dossier médical). Sur chaque fiche d'adhésion, on écrit le <strong>numéro du client</strong> : c'est le lien entre les deux cahiers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCHÉMA ================= -->
+<section class="band" id="schema">
+  <div class="wrap">
+    <div class="eyebrow reveal">2 · Le schéma</div>
+    <h2 class="reveal">Les deux tables et leur lien</h2>
+    <p class="lead reveal">Une <strong>table</strong> = un tableau avec des lignes et des colonnes. Une ligne = une fiche. Une colonne = une information.</p>
+
+    <div class="schema reveal">
+      <div class="dbtable">
+        <div class="dbhead">Client</div>
+        <ul>
+          <li class="pk"><span>IdClient</span><small>numéro unique</small></li>
+          <li><span>Nom</span><small>texte</small></li>
+          <li><span>Age</span><small>nombre</small></li>
+          <li><span>genre</span><small>Homme / Femme</small></li>
+        </ul>
+      </div>
+      <div class="rel" aria-hidden="true">
+        <b class="one">1</b>
+        <span class="line"></span>
+        <b class="many">N</b>
+      </div>
+      <div class="dbtable">
+        <div class="dbhead">Adhesion</div>
+        <ul>
+          <li class="pk"><span>idAdhesion</span><small>numéro unique</small></li>
+          <li><span>date_adhesion</span><small>date auto</small></li>
+          <li><span>taille</span><small>cm</small></li>
+          <li><span>poids</span><small>kg</small></li>
+          <li><span>imc</span><small>calculé</small></li>
+          <li><span>dossier_medical</span><small>oui / non</small></li>
+          <li class="fk"><span>client_id</span><small>numéro du client</small></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="reveal">Exemple concret avec Ahmed</h3>
+    <p class="reveal">Voilà ce que contiennent vraiment les deux tables après quelques inscriptions.</p>
+
+    <div class="grid g2 reveal">
+      <div>
+        <p><strong>Table <code>clients</code></strong></p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>id</th><th>nom</th><th>age</th><th>genre</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>1</td><td>Ahmed</td><td>25</td><td>Homme</td></tr>
+              <tr><td>2</td><td>Sara</td><td>30</td><td>Femme</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p><strong>Table <code>adhesions</code></strong></p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>id</th><th>date</th><th>taille</th><th>poids</th><th>imc</th><th>dossier</th><th>client_id</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>1</td><td>2026-01-10</td><td>175</td><td>70</td><td>22,86</td><td>false</td><td>1</td></tr>
+              <tr class="hl"><td>2</td><td>2026-06-15</td><td>175</td><td>78</td><td>25,47</td><td>true</td><td>1</td></tr>
+              <tr><td>3</td><td>2026-02-01</td><td>165</td><td>55</td><td>20,20</td><td>false</td><td>2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:10px">
+      <article class="card reveal">
+        <span class="tag">Clé primaire</span>
+        <h3>Le numéro unique</h3>
+        <p>Chaque fiche a son propre numéro : 1, 2, 3… Ahmed a le numéro <strong>1</strong>.</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag">Clé étrangère</span>
+        <h3>Le numéro du client</h3>
+        <p>Les adhésions 1 et 2 ont <code>client_id = 1</code>. Donc elles appartiennent à <strong>Ahmed</strong>.</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag">Relation 1,N</span>
+        <h3>Un vers plusieurs</h3>
+        <p><strong>1</strong> client (Ahmed) a <strong>plusieurs</strong> adhésions (lignes 1 et 2). Chaque adhésion n'a qu'un seul client.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DICTIONNAIRE ================= -->
+<section class="band" id="mots">
+  <div class="wrap">
+    <div class="eyebrow reveal">3 · Le dictionnaire</div>
+    <h2 class="reveal">Les mots compliqués, en français simple</h2>
+    <p class="lead reveal">Si tu comprends ces 8 mots, tu comprends tout l'exercice.</p>
+
+    <div class="grid g4" style="margin-top:26px">
+      <article class="card reveal"><span class="tag">Table</span><h3>Un tableau</h3><p>Un tableau dans la base de données. Exemple : la table <code>clients</code>.</p></article>
+      <article class="card reveal"><span class="tag">Migration</span><h3>Le plan de la table</h3><p>Elle dit quelles colonnes existent. C'est le plan de construction de la table.</p></article>
+      <article class="card reveal"><span class="tag">Modèle</span><h3>Le robot de la table</h3><p>Un fichier PHP qui lit et écrit dans une table. Exemple : <code>Client.php</code> pour <code>clients</code>.</p></article>
+      <article class="card reveal"><span class="tag">Clé primaire</span><h3>Le numéro unique</h3><p>Chaque ligne a un numéro à elle : <code>id</code>. Il ne se répète jamais.</p></article>
+      <article class="card reveal"><span class="tag">Clé étrangère</span><h3>Le numéro d'un autre</h3><p>Le numéro du client écrit dans une adhésion : <code>client_id</code>.</p></article>
+      <article class="card reveal"><span class="tag">Contrôleur</span><h3>Le chef</h3><p>Il vérifie le formulaire et décide quoi enregistrer.</p></article>
+      <article class="card reveal"><span class="tag">Vue (Blade)</span><h3>La page web</h3><p>Le fichier qui affiche les résultats à l'écran.</p></article>
+      <article class="card reveal"><span class="tag">Route</span><h3>L'adresse</h3><p>Le chemin d'une page, par exemple <code>/dashboard</code>.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MIGRATIONS ================= -->
+<section class="band" id="migrations">
+  <div class="wrap">
+    <div class="eyebrow reveal">4 · Étape 1</div>
+    <h2 class="reveal">Créer les tables (les migrations)</h2>
+    <p class="lead reveal">Une migration, c'est le <strong>plan</strong> de la table. On y écrit les colonnes. Ensuite, on demande à Laravel de créer la table pour de vrai.</p>
+
+    <div class="codewrap plain reveal" style="margin-top:22px">
+      <div class="codehead"><i></i><i></i><i></i><span>terminal</span></div>
+      <pre><code>php artisan make:model Client -m      # crée le modèle + le plan de la table clients
+php artisan make:model Adhesion -m    # crée le modèle + le plan de la table adhesions
+php artisan migrate                   # crée vraiment les tables</code></pre>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-pane="mig-clients">plan de clients</button>
+      <button class="tab" data-pane="mig-adhesions">plan de adhesions</button>
+    </div>
+
+    <div class="pane on" id="mig-clients">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>database/migrations/..._create_clients_table.php</span></div>
+        <pre><code class="php">public function up(): void
+{
+    Schema::create('clients', function (Blueprint $table) {
+        $table-&gt;id();                              // numéro unique (IdClient)
+        $table-&gt;string('nom', 100);                // texte de 100 lettres max
+        $table-&gt;unsignedTinyInteger('age');        // nombre entier positif
+        $table-&gt;enum('genre', ['Homme', 'Femme']); // seulement 2 choix
+        $table-&gt;timestamps();                      // dates de création / modification
+    });
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="pane" id="mig-adhesions">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>database/migrations/..._create_adhesions_table.php</span></div>
+        <pre><code class="php">public function up(): void
+{
+    Schema::create('adhesions', function (Blueprint $table) {
+        $table-&gt;id();                                 // numéro unique (idAdhesion)
+        $table-&gt;date('date_adhesion')-&gt;useCurrent();  // date du jour automatique
+        $table-&gt;float('taille');                      // taille en cm
+        $table-&gt;float('poids');                       // poids en kg
+        $table-&gt;float('imc')-&gt;nullable();             // rempli plus tard
+        $table-&gt;boolean('dossier_medical')-&gt;default(false);
+        $table-&gt;foreignId('client_id')                // le numéro du client
+              -&gt;constrained('clients')                // doit exister dans clients
+              -&gt;cascadeOnDelete();                    // supprimé avec le client
+        $table-&gt;timestamps();
+    });
+}</code></pre>
+      </div>
+    </div>
+
+    <h3 class="reveal">Les mots du code, un par un</h3>
+    <div class="tablewrap reveal">
+      <table>
+        <thead><tr><th>Ce qu'on écrit</th><th>Ce que ça veut dire</th></tr></thead>
+        <tbody>
+          <tr><td><code>$table-&gt;id()</code></td><td>Crée un numéro unique qui se remplit tout seul (1, 2, 3…).</td></tr>
+          <tr><td><code>string('nom', 100)</code></td><td>Une case pour du texte, 100 lettres maximum.</td></tr>
+          <tr><td><code>unsignedTinyInteger('age')</code></td><td>Une case pour un petit nombre entier positif.</td></tr>
+          <tr><td><code>enum('genre', [...])</code></td><td>Une liste avec seulement deux choix : Homme ou Femme.</td></tr>
+          <tr><td><code>date(...)-&gt;useCurrent()</code></td><td>Une date. Si on ne la donne pas, c'est la date d'aujourd'hui.</td></tr>
+          <tr><td><code>float('taille')</code></td><td>Un nombre à virgule (ex. 175,5).</td></tr>
+          <tr><td><code>boolean('dossier_medical')</code></td><td>Une case vrai ou faux.</td></tr>
+          <tr><td><code>foreignId('client_id')</code></td><td>La case qui contient le numéro du client.</td></tr>
+          <tr><td><code>-&gt;constrained('clients')</code></td><td>Vérifie que ce numéro existe bien dans la table <code>clients</code>.</td></tr>
+          <tr><td><code>-&gt;cascadeOnDelete()</code></td><td>Si on supprime le client, on supprime aussi ses adhésions.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout coral reveal">
+      <p><b>Un piège à éviter.</b> N'écris pas <code>-&gt;default(now())</code> dans la migration. <code>now()</code> serait calculé une seule fois, au moment de créer la table, et toutes les adhésions auraient la même date figée. Utilise plutôt <code>-&gt;useCurrent()</code> (la base met la date du jour) ou le modèle (étape suivante).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MODÈLES ================= -->
+<section class="band" id="modeles">
+  <div class="wrap">
+    <div class="eyebrow reveal">5 · Étape 2</div>
+    <h2 class="reveal">Les modèles (les robots de la table)</h2>
+    <p class="lead reveal">Un modèle est un fichier PHP lié à une table. Il sait enregistrer, lire et relier les données. C'est aussi lui qui calcule l'IMC tout seul.</p>
+
+    <div class="tabs">
+      <button class="tab active" data-pane="mod-client">Client.php</button>
+      <button class="tab" data-pane="mod-adhesion">Adhesion.php</button>
+      <button class="tab" data-pane="mod-auto">le calcul automatique</button>
+    </div>
+
+    <div class="pane on" id="mod-client">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>app/Models/Client.php</span></div>
+        <pre><code class="php">class Client extends Model
+{
+    protected $fillable = ['nom', 'age', 'genre'];
+
+    // un client a plusieurs adhésions
+    public function adhesions()
+    {
+        return $this-&gt;hasMany(Adhesion::class);
+    }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="pane" id="mod-adhesion">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>app/Models/Adhesion.php</span></div>
+        <pre><code class="php">class Adhesion extends Model
+{
+    protected $fillable = ['client_id', 'taille', 'poids',
+                           'imc', 'dossier_medical', 'date_adhesion'];
+
+    protected $casts = [
+        'date_adhesion'   =&gt; 'date',
+        'dossier_medical' =&gt; 'boolean',
+    ];
+
+    // une adhésion appartient à un seul client
+    public function client()
+    {
+        return $this-&gt;belongsTo(Client::class);
+    }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="pane" id="mod-auto">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>app/Models/Adhesion.php — dans la classe</span></div>
+        <pre><code class="php">protected static function booted(): void
+{
+    // juste AVANT d'enregistrer une adhésion
+    static::creating(function (Adhesion $adhesion) {
+        // 1. si la date est vide, mets la date du jour
+        $adhesion-&gt;date_adhesion ??= now()-&gt;toDateString();
+
+        // 2. calcule l'IMC : poids / (taille en mètres)²
+        $tailleM = $adhesion-&gt;taille / 100;
+        $adhesion-&gt;imc = round($adhesion-&gt;poids / ($tailleM ** 2), 2);
+
+        // 3. dossier médical : oui si IMC trop bas ou trop haut
+        $adhesion-&gt;dossier_medical = $adhesion-&gt;imc &lt; 18.5
+                                   || $adhesion-&gt;imc &gt;= 25;
+    });
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-top:24px">
+      <article class="card reveal">
+        <span class="tag">$fillable</span>
+        <h3>La liste des cases autorisées</h3>
+        <p>On écrit dans cette liste les colonnes qu'on a le droit de remplir depuis un formulaire. C'est une sécurité.</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag">$casts</span>
+        <h3>Le bon type de donnée</h3>
+        <p>Indique que <code>date_adhesion</code> est une date et que <code>dossier_medical</code> est un vrai/faux.</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag">hasMany</span>
+        <h3>« un client a plusieurs adhésions »</h3>
+        <p>Écrit dans <code>Client</code>. <code>$client-&gt;adhesions</code> donne toutes les adhésions de ce client.</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag">belongsTo</span>
+        <h3>« une adhésion a un seul client »</h3>
+        <p>Écrit dans <code>Adhesion</code>. <code>$adhesion-&gt;client</code> donne le client de cette adhésion.</p>
+      </article>
+    </div>
+
+    <h3 class="reveal">Comment l'IMC est calculé</h3>
+    <p class="reveal"><strong>Formule :</strong> IMC = poids ÷ (taille en mètres × taille en mètres).</p>
+    <p class="reveal"><strong>Attention :</strong> la taille est enregistrée en centimètres. On la divise par 100 pour la mettre en mètres. Exemple : 175 cm ÷ 100 = 1,75 m.</p>
+
+    <div class="sim reveal">
+      <h3>Essaie toi-même</h3>
+      <p>Change le poids ou la taille : tu verras le calcul exact que fait le modèle.</p>
+      <div class="sim-row">
+        <div class="sim-field">
+          <label for="poids">Poids (kg)</label>
+          <input id="poids" type="number" value="70" min="20" max="300" step="0.1">
+        </div>
+        <div class="sim-field">
+          <label for="taille">Taille (cm)</label>
+          <input id="taille" type="number" value="175" min="100" max="250" step="0.1">
+        </div>
+      </div>
+      <div class="sim-out">
+        <div><span>IMC</span><b id="imcOut">22,86</b></div>
+        <div><span>Catégorie</span><b id="catOut" style="font-size:1rem">Normal</b></div>
+        <div><span>dossier_medical</span><b id="dosOut" class="badge ok">false</b></div>
+      </div>
+    </div>
+
+    <div class="callout green reveal">
+      <p><b>Règle du dossier médical :</b> <code>dossier_medical</code> vaut <strong>true</strong> (oui) si l'IMC est plus petit que 18,5 <strong>ou</strong> plus grand ou égal à 25. Sinon il vaut <strong>false</strong> (non).</p>
+      <p style="margin-top:8px"><b>Avec Ahmed :</b> 70 kg et 175 cm → 70 ÷ (1,75 × 1,75) = <strong>22,86</strong> → normal → <code>false</code>. En juin, il pèse 78 kg → 78 ÷ 3,0625 = <strong>25,47</strong> → <code>true</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VALIDATION ================= -->
+<section class="band" id="validation">
+  <div class="wrap">
+    <div class="eyebrow reveal">6 · Étape 3</div>
+    <h2 class="reveal">Vérifier puis enregistrer</h2>
+    <p class="lead reveal">Le contrôleur est le chef : il vérifie que le formulaire est correct. Si oui, il enregistre le client, puis l'adhésion.</p>
+
+    <h3 class="reveal">Les règles de vérification</h3>
+    <div class="tablewrap reveal">
+      <table>
+        <thead><tr><th>Case du formulaire</th><th>Règle</th><th>En français</th></tr></thead>
+        <tbody>
+          <tr><td><code>nom</code></td><td><code>required|string|max:100</code></td><td>Obligatoire, du texte, 100 lettres max.</td></tr>
+          <tr><td><code>age</code></td><td><code>required|integer|between:12,100</code></td><td>Un nombre entier entre 12 et 100.</td></tr>
+          <tr><td><code>genre</code></td><td><code>required|in:Homme,Femme</code></td><td>Seulement Homme ou Femme.</td></tr>
+          <tr><td><code>taille</code></td><td><code>required|numeric|between:100,250</code></td><td>Un nombre entre 100 et 250 cm.</td></tr>
+          <tr><td><code>poids</code></td><td><code>required|numeric|between:20,300</code></td><td>Un nombre entre 20 et 300 kg.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>app/Http/Controllers/AdhesionController.php</span></div>
+      <pre><code class="php">public function store(Request $request)
+{
+    // 1) on vérifie le formulaire
+    $data = $request-&gt;validate([
+        'nom'    =&gt; 'required|string|max:100',
+        'age'    =&gt; 'required|integer|between:12,100',
+        'genre'  =&gt; 'required|in:Homme,Femme',
+        'taille' =&gt; 'required|numeric|between:100,250',
+        'poids'  =&gt; 'required|numeric|between:20,300',
+    ]);
+
+    // 2) on enregistre le client
+    $client = Client::create([
+        'nom'   =&gt; $data['nom'],
+        'age'   =&gt; $data['age'],
+        'genre' =&gt; $data['genre'],
+    ]);
+
+    // 3) on enregistre l'adhésion de ce client
+    //    client_id est rempli tout seul par la relation
+    $client-&gt;adhesions()-&gt;create([
+        'taille' =&gt; $data['taille'],
+        'poids'  =&gt; $data['poids'],
+    ]);
+
+    // 4) on retourne à la page dashboard
+    return redirect()-&gt;route('dashboard');
+}</code></pre>
+    </div>
+
+    <div class="steps reveal">
+      <div class="step">
+        <span class="num">1</span>
+        <h4>Vérifier</h4>
+        <p><code>validate</code> regarde chaque case. Si une règle n'est pas respectée, on renvoie l'utilisateur au formulaire avec un message d'erreur.</p>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <h4>Enregistrer le client</h4>
+        <p><code>Client::create</code> ajoute une ligne dans la table <code>clients</code> et donne à Ahmed son numéro (par exemple 1).</p>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <h4>Enregistrer l'adhésion</h4>
+        <p><code>$client-&gt;adhesions()-&gt;create</code> ajoute une ligne dans <code>adhesions</code> avec <code>client_id = 1</code> automatiquement.</p>
+      </div>
+      <div class="step">
+        <span class="num">4</span>
+        <h4>Retourner au dashboard</h4>
+        <p>On affiche la page des statistiques, mise à jour avec la nouvelle adhésion.</p>
+      </div>
+    </div>
+
+    <div class="callout green reveal">
+      <p><b>Pourquoi on n'écrit pas <code>imc</code>, <code>dossier_medical</code> ni <code>date_adhesion</code> dans le formulaire ?</b> Parce que le modèle les calcule tout seul (étape 2). Si l'utilisateur pouvait les taper, il pourrait mettre n'importe quoi.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATS ================= -->
+<section class="band" id="stats">
+  <div class="wrap">
+    <div class="eyebrow reveal">7 · Étape 4</div>
+    <h2 class="reveal">Les 3 statistiques</h2>
+    <p class="lead reveal">On demande à la base de données de calculer trois chiffres. Une seule méthode renvoie les trois.</p>
+
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>app/Models/Adhesion.php</span></div>
+      <pre><code class="php">public static function statistiques(): array
+{
+    return [
+        // 1. la moyenne des IMC
+        'imc_moyen' =&gt; round(Adhesion::avg('imc') ?? 0, 2),
+
+        // 2. le nombre total d'adhésions
+        'nombre_adhesions' =&gt; Adhesion::count(),
+
+        // 3. les adhérents qui ont besoin d'un dossier médical
+        'adherents_dossier_medical' =&gt; Adhesion::where('dossier_medical', true)
+            -&gt;distinct('client_id')
+            -&gt;count('client_id'),
+    ];
+}</code></pre>
+    </div>
+
+    <div class="tablewrap reveal">
+      <table>
+        <thead><tr><th>Ce qu'on veut</th><th>Le code</th><th>En français</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>IMC moyen</strong></td>
+            <td><code>Adhesion::avg('imc')</code></td>
+            <td>On additionne tous les IMC, puis on divise par le nombre d'adhésions.</td>
+          </tr>
+          <tr>
+            <td><strong>Nombre d'adhésions</strong></td>
+            <td><code>Adhesion::count()</code></td>
+            <td>On compte toutes les lignes de la table <code>adhesions</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Adhérents avec dossier médical</strong></td>
+            <td><code>where('dossier_medical', true)-&gt;distinct('client_id')-&gt;count('client_id')</code></td>
+            <td>On garde seulement les lignes où <code>dossier_medical</code> est vrai, puis on compte chaque client une seule fois.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout reveal">
+      <p><b>Pourquoi <code>distinct</code> ?</b> Parce qu'Ahmed peut avoir plusieurs adhésions. Sans <code>distinct</code>, il serait compté plusieurs fois. L'énoncé demande le nombre d'<strong>adhérents</strong> (des personnes), pas le nombre de fiches. <code>distinct</code> veut dire : « compte chaque client une seule fois ».</p>
+    </div>
+
+    <div class="callout green reveal">
+      <p><b>Avec notre exemple :</b> il y a <strong>3 adhésions</strong>. L'IMC moyen = (22,86 + 25,47 + 20,20) ÷ 3 = <strong>22,84</strong>. Adhérents avec dossier médical = <strong>1</strong> (Ahmed).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DASHBOARD ================= -->
+<section class="band" id="dashboard">
+  <div class="wrap">
+    <div class="eyebrow reveal">8 · Étape 5</div>
+    <h2 class="reveal">La page dashboard</h2>
+    <p class="lead reveal">Trois fichiers : la <strong>route</strong> (l'adresse), le <strong>contrôleur</strong> (qui prépare les chiffres), la <strong>vue</strong> (qui affiche).</p>
+
+    <div class="tabs">
+      <button class="tab active" data-pane="dash-route">la route</button>
+      <button class="tab" data-pane="dash-controller">le contrôleur</button>
+      <button class="tab" data-pane="dash-view">la vue Blade</button>
+    </div>
+
+    <div class="pane on" id="dash-route">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>routes/web.php</span></div>
+        <pre><code class="php">// quand on va sur /dashboard, on appelle index() du DashboardController
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    -&gt;name('dashboard');</code></pre>
+      </div>
+    </div>
+
+    <div class="pane" id="dash-controller">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>app/Http/Controllers/DashboardController.php</span></div>
+        <pre><code class="php">public function index()
+{
+    // on récupère les 3 chiffres
+    $stats = Adhesion::statistiques();
+
+    // on les envoie à la page dashboard
+    return view('dashboard', compact('stats'));
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="pane" id="dash-view">
+      <div class="codewrap">
+        <div class="codehead"><i></i><i></i><i></i><span>resources/views/dashboard.blade.php</span></div>
+        <pre><code class="php">&lt;h1&gt;Statistiques de la salle de sport&lt;/h1&gt;
+
+&lt;div class="carte"&gt;
+    &lt;h2&gt;IMC moyen&lt;/h2&gt;
+    &lt;p&gt;{{ $stats['imc_moyen'] }}&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class="carte"&gt;
+    &lt;h2&gt;Nombre d'adhésions&lt;/h2&gt;
+    &lt;p&gt;{{ $stats['nombre_adhesions'] }}&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class="carte"&gt;
+    &lt;h2&gt;Dossiers médicaux&lt;/h2&gt;
+    &lt;p&gt;{{ $stats['adherents_dossier_medical'] }}&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+      </div>
+    </div>
+
+    <div class="dashmock reveal">
+      <div class="dhead">
+        <b>Statistiques de la salle de sport</b>
+        <small>aperçu de la page</small>
+      </div>
+      <div class="dashgrid">
+        <div><span>IMC moyen</span><b>22,84</b></div>
+        <div><span>Adhésions</span><b>3</b></div>
+        <div><span>Dossiers médicaux</span><b>1</b></div>
+      </div>
+    </div>
+
+    <div class="callout green reveal">
+      <p><b><code>{{ ... }}</code></b> veut dire « affiche cette valeur ». <code>$stats['imc_moyen']</code> est le chiffre envoyé par le contrôleur.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FICHE ================= -->
+<section class="band" id="fiche">
+  <div class="wrap">
+    <div class="eyebrow reveal">9 · Révision</div>
+    <h2 class="reveal">La fiche à recopier sur ta feuille</h2>
+    <p class="lead reveal">Cinq points. C'est tout ce qu'il faut pour répondre.</p>
+
+    <div class="steps reveal" style="margin-top:30px">
+      <div class="step">
+        <span class="num">1</span>
+        <h4>Deux tables</h4>
+        <p><code>clients(id, nom, age, genre)</code> et <code>adhesions(id, date_adhesion, taille, poids, imc, dossier_medical, client_id)</code>.</p>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <h4>Le lien 1,N</h4>
+        <p><code>client_id</code> dans <code>adhesions</code> + <code>hasMany</code> dans <code>Client</code> + <code>belongsTo</code> dans <code>Adhesion</code>.</p>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <h4>Le calcul automatique</h4>
+        <p>Dans <code>Adhesion::booted()</code> → <code>creating</code> : date du jour, IMC, dossier médical.</p>
+      </div>
+      <div class="step">
+        <span class="num">4</span>
+        <h4>Vérifier et enregistrer</h4>
+        <p><code>$request-&gt;validate([...])</code>, puis <code>Client::create(...)</code>, puis <code>$client-&gt;adhesions()-&gt;create(...)</code>.</p>
+      </div>
+      <div class="step">
+        <span class="num">5</span>
+        <h4>Les statistiques</h4>
+        <p><code>avg('imc')</code>, <code>count()</code>, <code>where('dossier_medical', true)-&gt;distinct('client_id')-&gt;count('client_id')</code>.</p>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-top:28px">
+      <article class="card reveal">
+        <span class="tag">Les formules</span>
+        <h3>À écrire telles quelles</h3>
+        <p><strong>IMC</strong> = poids ÷ (taille / 100)²</p>
+        <p><strong>dossier_medical</strong> = <code>imc &lt; 18.5 || imc &gt;= 25</code></p>
+        <p><strong>date_adhesion</strong> = <code>now()-&gt;toDateString()</code> (= <code>date('Y-m-d')</code>)</p>
+      </article>
+      <article class="card reveal">
+        <span class="tag">Qui fait quoi</span>
+        <h3>Le réflexe</h3>
+        <p><strong>Migration</strong> = les colonnes de la table.</p>
+        <p><strong>Modèle</strong> = les liens et les calculs automatiques.</p>
+        <p><strong>Contrôleur</strong> = la vérification et l'enregistrement.</p>
+        <p><strong>Vue</strong> = l'affichage des chiffres.</p>
+      </article>
+    </div>
+
+    <div class="callout coral reveal">
+      <p><b>Les 3 pièges :</b></p>
+      <ul>
+        <li><code>default(now())</code> dans la migration fige la date → utilise <code>useCurrent()</code> ou le modèle.</li>
+        <li>La taille est en <strong>cm</strong> : n'oublie pas <code>/ 100</code>, sinon l'IMC est faux.</li>
+        <li><code>dossier_medical</code> est un <strong>vrai/faux</strong> (true/false), pas un nombre.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Q&R ================= -->
+<section class="band" id="questions">
+  <div class="wrap">
+    <div class="eyebrow reveal">10 · Questions fréquentes</div>
+    <h2 class="reveal">Les questions simples</h2>
+    <p class="lead reveal">Clique sur une question pour voir la réponse courte, celle qu'on peut écrire sur une copie.</p>
+
+    <div style="margin-top:26px">
+      <details class="qa reveal">
+        <summary><span class="qnum">Q1</span> Migration ou modèle : quelle différence ?<span class="chev">+</span></summary>
+        <div class="ans"><p>La <strong>migration</strong> crée la table (les colonnes). Le <strong>modèle</strong> est le fichier qui utilise cette table (enregistrer, lire, calculer). La migration, c'est le plan ; le modèle, c'est le robot.</p></div>
+      </details>
+      <details class="qa reveal">
+        <summary><span class="qnum">Q2</span> Pourquoi <code>client_id</code> et pas <code>IdClient</code> ?<span class="chev">+</span></summary>
+        <div class="ans"><p>Par habitude, Laravel nomme le lien <code>modèle_id</code> : donc <code>Client</code> donne <code>client_id</code>. <code>IdClient</code> est juste le nom du schéma. Avec <code>client_id</code>, <code>constrained('clients')</code> fait le lien tout seul.</p></div>
+      </details>
+      <details class="qa reveal">
+        <summary><span class="qnum">Q3</span> Pourquoi <code>distinct('client_id')</code> ?<span class="chev">+</span></summary>
+        <div class="ans"><p>Pour compter les <strong>personnes</strong>, pas les fiches. Ahmed a deux adhésions : sans <code>distinct</code>, il serait compté deux fois. Avec, il est compté une seule fois.</p></div>
+      </details>
+      <details class="qa reveal">
+        <summary><span class="qnum">Q4</span> Pourquoi on n'écrit pas l'IMC dans le formulaire ?<span class="chev">+</span></summary>
+        <div class="ans"><p>Parce que l'IMC, la date et le dossier médical sont calculés tout seuls par le modèle. L'utilisateur n'a qu'à donner son nom, son âge, son genre, sa taille et son poids.</p></div>
+      </details>
+      <details class="qa reveal">
+        <summary><span class="qnum">Q5</span> Que veulent dire <code>hasMany</code> et <code>belongsTo</code> ?<span class="chev">+</span></summary>
+        <div class="ans"><p>Ce sont les deux côtés du lien 1,N. <code>hasMany</code> dans <code>Client</code> = « un client a plusieurs adhésions ». <code>belongsTo</code> dans <code>Adhesion</code> = « une adhésion appartient à un seul client ».</p></div>
+      </details>
+      <details class="qa reveal">
+        <summary><span class="qnum">Q6</span> Comment lancer le projet ?<span class="chev">+</span></summary>
+        <div class="ans"><p><code>php artisan migrate</code> crée les tables. <code>php artisan serve</code> lance le site. On ouvre ensuite <code>http://127.0.0.1:8000/dashboard</code>.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section class="band" id="quiz">
+  <div class="wrap">
+    <div class="eyebrow reveal">11 · Teste-toi</div>
+    <h2 class="reveal">Trois questions pour vérifier</h2>
+    <p class="lead reveal">Clique sur la réponse que tu penses juste.</p>
+
+    <div class="quiz">
+      <div class="qz reveal">
+        <h4>1. Quelle colonne fait le lien entre Client et Adhesion ?</h4>
+        <div class="opts">
+          <button class="opt" data-good="0">id</button>
+          <button class="opt" data-good="1">client_id</button>
+          <button class="opt" data-good="0">nom</button>
+        </div>
+        <p class="fb">Bonne réponse : <strong>client_id</strong>. C'est le numéro du client écrit dans chaque adhésion.</p>
+      </div>
+      <div class="qz reveal">
+        <h4>2. Qui calcule l'IMC automatiquement ?</h4>
+        <div class="opts">
+          <button class="opt" data-good="0">La migration</button>
+          <button class="opt" data-good="1">Le modèle (avec booted / creating)</button>
+          <button class="opt" data-good="0">La vue Blade</button>
+        </div>
+        <p class="fb">Bonne réponse : <strong>le modèle</strong>. Le calcul se fait tout seul avant chaque enregistrement.</p>
+      </div>
+      <div class="qz reveal">
+        <h4>3. Que fait <code>distinct('client_id')</code> ?</h4>
+        <div class="opts">
+          <button class="opt" data-good="1">Il compte chaque adhérent une seule fois</button>
+          <button class="opt" data-good="0">Il supprime les adhésions</button>
+          <button class="opt" data-good="0">Il trie les clients par nom</button>
+        </div>
+        <p class="fb">Bonne réponse : <strong>il compte chaque adhérent une seule fois</strong>, même s'il a plusieurs adhésions.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p><b>Exercice Laravel — Salle de sport</b> · explication simple et interactive</p>
+  <p>Astuce : bouton ⎙ en haut à droite pour imprimer en PDF, ou <b>Ctrl + P</b>.</p>
+</footer>
+
+<script>
+/* ---------- Thème ---------- */
+const root = document.documentElement;
+const themeBtn = document.getElementById('themeBtn');
+const saved = localStorage.getItem('theme');
+if (saved) root.dataset.theme = saved;
+themeBtn.addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', root.dataset.theme);
+});
+
+/* ---------- Barre de progression ---------- */
+const progress = document.getElementById('progress');
+addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const max = h.scrollHeight - h.clientHeight;
+  progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+}, { passive: true });
+
+/* ---------- Apparition au scroll ---------- */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ---------- Navigation active ---------- */
+const links = [...document.querySelectorAll('#nav a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const navIO = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { rootMargin: '-45% 0px -50% 0px' });
+sections.forEach(s => navIO.observe(s));
+
+/* ---------- Onglets de code ---------- */
+document.querySelectorAll('.tabs').forEach(tabs => {
+  const buttons = tabs.querySelectorAll('.tab');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const wrap = tabs.parentElement;
+      wrap.querySelectorAll(':scope > .pane').forEach(p => p.classList.remove('on'));
+      const target = wrap.querySelector('#' + btn.dataset.pane);
+      if (target) target.classList.add('on');
+    });
+  });
+});
+
+/* ---------- Coloration du code ---------- */
+const KEYWORDS = ['public','protected','private','function','return','class','extends','static','new','use','if','else','void','array','true','false','null','int','string','float','bool','foreach','as','namespace'];
+function highlight(text) {
+  let s = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const re = /(\/\/[^\n]*|#[^\n]*)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(\$[A-Za-z_]\w*)|\b([A-Za-z_]\w*)\b|\b(\d+(?:\.\d+)?)\b/g;
+  return s.replace(re, (m, com, str, v, word, num) => {
+    if (com) return '<span class="c">' + com + '</span>';
+    if (str) return '<span class="s">' + str + '</span>';
+    if (v) return '<span class="v">' + v + '</span>';
+    if (word && KEYWORDS.includes(word)) return '<span class="k">' + word + '</span>';
+    if (num) return '<span class="n">' + num + '</span>';
+    return m;
+  });
+}
+document.querySelectorAll('pre code.php').forEach(el => {
+  el.innerHTML = highlight(el.textContent);
+});
+
+/* ---------- Calculette IMC ---------- */
+const poids = document.getElementById('poids');
+const taille = document.getElementById('taille');
+const imcOut = document.getElementById('imcOut');
+const catOut = document.getElementById('catOut');
+const dosOut = document.getElementById('dosOut');
+function majImc() {
+  const p = parseFloat(poids.value) || 0;
+  const t = parseFloat(taille.value) || 0;
+  const m = t / 100;
+  if (p <= 0 || m <= 0) {
+    imcOut.textContent = '—';
+    catOut.textContent = '—';
+    return;
+  }
+  const imc = p / (m * m);
+  const dossier = imc < 18.5 || imc >= 25;
+  let cat = 'Normal';
+  if (imc < 18.5) cat = 'Maigreur';
+  else if (imc < 25) cat = 'Normal';
+  else if (imc < 30) cat = 'Surpoids';
+  else cat = 'Obésité';
+  imcOut.textContent = imc.toFixed(2).replace('.', ',');
+  catOut.textContent = cat;
+  dosOut.textContent = dossier ? 'true' : 'false';
+  dosOut.className = 'badge ' + (dossier ? 'warn' : 'ok');
+}
+poids.addEventListener('input', majImc);
+taille.addEventListener('input', majImc);
+majImc();
+
+/* ---------- Quiz ---------- */
+document.querySelectorAll('.qz').forEach(qz => {
+  const fb = qz.querySelector('.fb');
+  qz.querySelectorAll('.opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      qz.querySelectorAll('.opt').forEach(o => o.classList.remove('good', 'bad'));
+      opt.classList.add(opt.dataset.good === '1' ? 'good' : 'bad');
+      fb.classList.add('on');
+    });
+  });
+});
+
+/* ---------- Impression : ouvrir les réponses ---------- */
+let opened = [];
+addEventListener('beforeprint', () => {
+  opened = [...document.querySelectorAll('details:not([open])')];
+  opened.forEach(d => d.open = true);
+});
+addEventListener('afterprint', () => {
+  opened.forEach(d => d.open = false);
+  opened = [];
+});
+</script>
+</body>
+</html>
