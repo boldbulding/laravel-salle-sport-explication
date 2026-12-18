@@ -301,6 +301,8 @@ tr.hl td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
       <a href="#stats">Étape 4</a>
       <a href="#dashboard">Étape 5</a>
       <a href="#fiche">Fiche</a>
+      <a href="#code">Code complet</a>
+      <a href="#questions">Q&amp;R</a>
     </nav>
     <button class="icon-btn" id="themeBtn" title="Changer de thème" aria-label="Changer de thème">◐</button>
     <button class="icon-btn" onclick="window.print()" title="Imprimer / PDF" aria-label="Imprimer">⎙</button>
@@ -861,7 +863,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 &lt;/div&gt;
 
 &lt;div class="carte"&gt;
-    &lt;h2&gt;Nombre d'adhésions&lt;/h2&gt;
+    &lt;h2&gt;Nombre d&rsquo;adhésions&lt;/h2&gt;
     &lt;p&gt;{{ $stats['nombre_adhesions'] }}&lt;/p&gt;
 &lt;/div&gt;
 
@@ -954,10 +956,377 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
   </div>
 </section>
 
+<!-- ================= CODE COMPLET ================= -->
+<section class="band" id="code">
+  <div class="wrap">
+    <div class="eyebrow reveal">10 · Code complet</div>
+    <h2 class="reveal">Tout le code, fichier par fichier</h2>
+    <p class="lead reveal">Voici le code complet et prêt à copier. Chaque bloc correspond à un fichier du projet. Les commentaires en français expliquent l'essentiel.</p>
+
+    <div class="callout green reveal">
+      <p><b>Les fichiers du projet :</b> 2 migrations, 2 modèles, 2 contrôleurs, 1 fichier de routes et 2 vues Blade. C'est tout ce qu'il faut pour que l'exercice fonctionne.</p>
+    </div>
+
+    <h3 class="reveal">1. Migration <code>clients</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>database/migrations/2026_01_01_000001_create_clients_table.php</span></div>
+      <pre><code class="php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('clients', function (Blueprint $table) {
+            $table-&gt;id();                              // IdClient : clé primaire
+            $table-&gt;string('nom', 100);                // Nom
+            $table-&gt;unsignedTinyInteger('age');        // Age
+            $table-&gt;enum('genre', ['Homme', 'Femme']); // genre
+            $table-&gt;timestamps();                      // created_at / updated_at
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('clients');
+    }
+};</code></pre>
+    </div>
+
+    <h3 class="reveal">2. Migration <code>adhesions</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>database/migrations/2026_01_01_000002_create_adhesions_table.php</span></div>
+      <pre><code class="php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('adhesions', function (Blueprint $table) {
+            $table-&gt;id();                                 // idAdhesion : clé primaire
+            $table-&gt;date('date_adhesion')-&gt;useCurrent();  // date du jour automatique
+            $table-&gt;float('taille');                      // taille en cm
+            $table-&gt;float('poids');                       // poids en kg
+            $table-&gt;float('imc')-&gt;nullable();             // calculé par le modèle
+            $table-&gt;boolean('dossier_medical')-&gt;default(false);
+            $table-&gt;foreignId('client_id')                // clé étrangère
+                  -&gt;constrained('clients')                // vers clients.id
+                  -&gt;cascadeOnDelete();                    // supprimé avec le client
+            $table-&gt;timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('adhesions');
+    }
+};</code></pre>
+    </div>
+
+    <h3 class="reveal">3. Modèle <code>Client</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>app/Models/Client.php</span></div>
+      <pre><code class="php">&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Client extends Model
+{
+    protected $fillable = ['nom', 'age', 'genre'];
+
+    // un client a plusieurs adhésions (relation 1,N)
+    public function adhesions()
+    {
+        return $this-&gt;hasMany(Adhesion::class);
+    }
+}</code></pre>
+    </div>
+
+    <h3 class="reveal">4. Modèle <code>Adhesion</code> (avec calcul automatique + statistiques)</h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>app/Models/Adhesion.php</span></div>
+      <pre><code class="php">&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Adhesion extends Model
+{
+    protected $fillable = ['client_id', 'taille', 'poids',
+                           'imc', 'dossier_medical', 'date_adhesion'];
+
+    protected $casts = [
+        'date_adhesion'   =&gt; 'date',
+        'dossier_medical' =&gt; 'boolean',
+    ];
+
+    // une adhésion appartient à un seul client
+    public function client()
+    {
+        return $this-&gt;belongsTo(Client::class);
+    }
+
+    // calcul automatique AVANT chaque enregistrement
+    protected static function booted(): void
+    {
+        static::creating(function (Adhesion $adhesion) {
+            // 1. date du jour si elle est vide
+            $adhesion-&gt;date_adhesion ??= now()-&gt;toDateString();
+
+            // 2. IMC = poids / (taille en mètres)²
+            $tailleM = $adhesion-&gt;taille / 100;
+            $adhesion-&gt;imc = round($adhesion-&gt;poids / ($tailleM ** 2), 2);
+
+            // 3. dossier médical si l'IMC est hors norme
+            $adhesion-&gt;dossier_medical = $adhesion-&gt;imc &lt; 18.5
+                                       || $adhesion-&gt;imc &gt;= 25;
+        });
+    }
+
+    // les 3 statistiques demandées
+    public static function statistiques(): array
+    {
+        return [
+            // IMC moyen
+            'imc_moyen' =&gt; round(Adhesion::avg('imc') ?? 0, 2),
+
+            // nombre d'adhésions
+            'nombre_adhesions' =&gt; Adhesion::count(),
+
+            // adhérents (clients distincts) avec dossier médical
+            'adherents_dossier_medical' =&gt; Adhesion::where('dossier_medical', true)
+                -&gt;distinct('client_id')
+                -&gt;count('client_id'),
+        ];
+    }
+}</code></pre>
+    </div>
+
+    <h3 class="reveal">5. Contrôleur <code>AdhesionController</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>app/Http/Controllers/AdhesionController.php</span></div>
+      <pre><code class="php">&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use Illuminate\Http\Request;
+
+class AdhesionController extends Controller
+{
+    // afficher le formulaire d'inscription
+    public function create()
+    {
+        return view('adhesions.create');
+    }
+
+    // valider et enregistrer
+    public function store(Request $request)
+    {
+        // 1) validation des données
+        $data = $request-&gt;validate([
+            'nom'    =&gt; 'required|string|max:100',
+            'age'    =&gt; 'required|integer|between:12,100',
+            'genre'  =&gt; 'required|in:Homme,Femme',
+            'taille' =&gt; 'required|numeric|between:100,250',
+            'poids'  =&gt; 'required|numeric|between:20,300',
+        ]);
+
+        // 2) création du client
+        $client = Client::create([
+            'nom'   =&gt; $data['nom'],
+            'age'   =&gt; $data['age'],
+            'genre' =&gt; $data['genre'],
+        ]);
+
+        // 3) création de l'adhésion liée au client
+        //    client_id est rempli automatiquement par la relation
+        $client-&gt;adhesions()-&gt;create([
+            'taille' =&gt; $data['taille'],
+            'poids'  =&gt; $data['poids'],
+        ]);
+
+        // 4) retour au dashboard
+        return redirect()-&gt;route('dashboard');
+    }
+}</code></pre>
+    </div>
+
+    <h3 class="reveal">6. Contrôleur <code>DashboardController</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>app/Http/Controllers/DashboardController.php</span></div>
+      <pre><code class="php">&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Adhesion;
+
+class DashboardController extends Controller
+{
+    public function index()
+    {
+        // on récupère les 3 statistiques
+        $stats = Adhesion::statistiques();
+
+        // on les envoie à la vue dashboard
+        return view('dashboard', compact('stats'));
+    }
+}</code></pre>
+    </div>
+
+    <h3 class="reveal">7. Les routes</h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>routes/web.php</span></div>
+      <pre><code class="php">&lt;?php
+
+use App\Http\Controllers\AdhesionController;
+use App\Http\Controllers\DashboardController;
+use Illuminate\Support\Facades\Route;
+
+// page du formulaire d'inscription
+Route::get('/adhesions/create', [AdhesionController::class, 'create'])
+    -&gt;name('adhesions.create');
+
+// enregistrement du formulaire
+Route::post('/adhesions', [AdhesionController::class, 'store'])
+    -&gt;name('adhesions.store');
+
+// page des statistiques
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    -&gt;name('dashboard');</code></pre>
+    </div>
+
+    <h3 class="reveal">8. Vue <code>dashboard.blade.php</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>resources/views/dashboard.blade.php</span></div>
+      <pre><code class="php">&lt;!DOCTYPE html&gt;
+&lt;html lang="fr"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Dashboard&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Statistiques de la salle de sport&lt;/h1&gt;
+
+    &lt;div&gt;
+        &lt;h2&gt;IMC moyen&lt;/h2&gt;
+        &lt;p&gt;{{ $stats['imc_moyen'] }}&lt;/p&gt;
+    &lt;/div&gt;
+
+    &lt;div&gt;
+        &lt;h2&gt;Nombre d’adhésions&lt;/h2&gt;
+        &lt;p&gt;{{ $stats['nombre_adhesions'] }}&lt;/p&gt;
+    &lt;/div&gt;
+
+    &lt;div&gt;
+        &lt;h2&gt;Adhérents nécessitant un dossier médical&lt;/h2&gt;
+        &lt;p&gt;{{ $stats['adherents_dossier_medical'] }}&lt;/p&gt;
+    &lt;/div&gt;
+
+    &lt;p&gt;&lt;a href="{{ route('adhesions.create') }}"&gt;+ Nouvelle adhésion&lt;/a&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+    <h3 class="reveal">9. Vue du formulaire <code>adhesions/create.blade.php</code></h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>resources/views/adhesions/create.blade.php</span></div>
+      <pre><code class="php">&lt;!DOCTYPE html&gt;
+&lt;html lang="fr"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Nouvelle adhésion&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Nouvelle adhésion&lt;/h1&gt;
+
+    &lt;form action="{{ route('adhesions.store') }}" method="POST"&gt;
+        @csrf
+
+        &lt;label&gt;Nom :
+            &lt;input type="text" name="nom" value="{{ old('nom') }}"&gt;
+        &lt;/label&gt;&lt;br&gt;
+
+        &lt;label&gt;Âge :
+            &lt;input type="number" name="age" value="{{ old('age') }}"&gt;
+        &lt;/label&gt;&lt;br&gt;
+
+        &lt;label&gt;Genre :
+            &lt;select name="genre"&gt;
+                &lt;option value="Homme" @selected(old('genre') === 'Homme')&gt;Homme&lt;/option&gt;
+                &lt;option value="Femme" @selected(old('genre') === 'Femme')&gt;Femme&lt;/option&gt;
+            &lt;/select&gt;
+        &lt;/label&gt;&lt;br&gt;
+
+        &lt;label&gt;Taille (cm) :
+            &lt;input type="number" name="taille" step="0.1" value="{{ old('taille') }}"&gt;
+        &lt;/label&gt;&lt;br&gt;
+
+        &lt;label&gt;Poids (kg) :
+            &lt;input type="number" name="poids" step="0.1" value="{{ old('poids') }}"&gt;
+        &lt;/label&gt;&lt;br&gt;
+
+        &lt;button type="submit"&gt;Enregistrer&lt;/button&gt;
+    &lt;/form&gt;
+
+    {{-- messages d’erreur de validation --}}
+    @if ($errors-&gt;any())
+        &lt;ul&gt;
+            @foreach ($errors-&gt;all() as $error)
+                &lt;li&gt;{{ $error }}&lt;/li&gt;
+            @endforeach
+        &lt;/ul&gt;
+    @endif
+
+    &lt;p&gt;&lt;a href="{{ route('dashboard') }}"&gt;Retour au dashboard&lt;/a&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+    <h3 class="reveal">Les commandes pour tout lancer</h3>
+    <div class="codewrap plain reveal">
+      <div class="codehead"><i></i><i></i><i></i><span>terminal</span></div>
+      <pre><code># 1. créer le projet Laravel (si ce n'est pas déjà fait)
+composer create-project laravel/laravel salle-sport
+cd salle-sport
+
+# 2. créer les modèles + migrations
+php artisan make:model Client -m
+php artisan make:model Adhesion -m
+php artisan make:controller AdhesionController
+php artisan make:controller DashboardController
+
+# 3. créer les tables dans la base de données
+php artisan migrate
+
+# 4. lancer le site
+php artisan serve
+
+# 5. ouvrir dans le navigateur
+# http://127.0.0.1:8000/adhesions/create
+# http://127.0.0.1:8000/dashboard</code></pre>
+    </div>
+
+    <div class="callout reveal">
+      <p><b>Astuce :</b> les noms des fichiers de migration (<code>2026_01_01_000001_...</code>) sont donnés à titre d'exemple. Laravel met la date et l'heure réelles quand tu lances <code>make:model -m</code>. Le nom exact n'a pas d'importance, seul le contenu compte.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ================= Q&R ================= -->
 <section class="band" id="questions">
   <div class="wrap">
-    <div class="eyebrow reveal">10 · Questions fréquentes</div>
+    <div class="eyebrow reveal">11 · Questions fréquentes</div>
     <h2 class="reveal">Les questions simples</h2>
     <p class="lead reveal">Clique sur une question pour voir la réponse courte, celle qu'on peut écrire sur une copie.</p>
 
@@ -993,7 +1362,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 <!-- ================= QUIZ ================= -->
 <section class="band" id="quiz">
   <div class="wrap">
-    <div class="eyebrow reveal">11 · Teste-toi</div>
+    <div class="eyebrow reveal">12 · Teste-toi</div>
     <h2 class="reveal">Trois questions pour vérifier</h2>
     <p class="lead reveal">Clique sur la réponse que tu penses juste.</p>
 
